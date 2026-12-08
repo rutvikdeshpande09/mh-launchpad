@@ -2,7 +2,7 @@ import { z } from "zod";
 import { authorizeOrganizer, authorizeOwner } from "@/lib/owner";
 import { verifyDraftToken } from "@/lib/preview";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
-import { SiteContentSchema, normalizeContent, type BiText, type SiteContent } from "@/lib/schemas";
+import { SiteContentSchema, normalizeContent, normalizeCommunity, normalizeSchedule, type BiText, type SiteContent } from "@/lib/schemas";
 import { getBusiness, updateContent } from "@/lib/store";
 
 const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
@@ -48,13 +48,18 @@ function mirrorEnglish(c: SiteContent): SiteContent {
   };
 }
 
-const Body = z.object({ slug: z.string().min(1).max(80), content: SiteContentSchema });
+const Body = z.object({
+  slug: z.string().min(1).max(80),
+  content: SiteContentSchema,
+  community: z.string().max(60).optional(), // omitted = keep; "" = clear
+  schedule: z.object({ days: z.array(z.number()).max(7), open: z.string().max(5), close: z.string().max(5), tz: z.string().max(64) }).nullable().optional(), // omitted = keep; null = clear
+});
 
 // POST /api/site  {slug, content} -> save a manual edit
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad("Some fields are missing or too long. Please check the form.");
-  const { slug, content } = parsed.data;
+  const { slug, content, community, schedule } = parsed.data;
 
   const { business, allowed } = await canEdit(req, slug);
   if (!business) return bad("Business not found.", 404);
@@ -66,7 +71,13 @@ export async function POST(req: Request) {
     return bad("Please remove email addresses and phone numbers. Customers can reach you privately through the message form on your site.");
   }
 
-  let next: SiteContent = { ...content, theme: business.content.theme, brand: business.content.brand }; // colours, logo and card are changed in the portal
+  let next: SiteContent = {
+    ...content,
+    theme: business.content.theme,
+    brand: business.content.brand,
+    community: community === undefined ? business.content.community : normalizeCommunity(community),
+    schedule: schedule === undefined ? business.content.schedule : schedule === null ? undefined : normalizeSchedule(schedule),
+  }; // colours, logo and card are changed in the portal
   if (business.altLang.code === "en") next = mirrorEnglish(next);
   next = normalizeContent(next);
   await updateContent(slug, next);

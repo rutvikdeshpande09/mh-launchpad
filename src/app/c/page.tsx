@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { communitySlug, countBy, communityOf } from "@/lib/communities";
+import { communitySlug, countBy, communityOfContent } from "@/lib/communities";
 import { listBusinesses } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Communities | MH Launchpad", description: "Every community with local businesses on MH Launchpad." };
 
 export default async function Communities() {
-  const places = countBy((await listBusinesses()).map((b) => communityOf(b.content.serviceArea)));
+  const places = countBy((await listBusinesses()).map((b) => communityOfContent(b.content)));
   return (
     <div className="mx-auto max-w-4xl px-4 py-14">
       <h1 className="text-4xl font-extrabold">Communities</h1>

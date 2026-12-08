@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { countBy, type DirectoryItem } from "@/lib/communities";
+import { countBy, describeSchedule, isOpenNow, milesBetween, type DirectoryItem } from "@/lib/communities";
 
 const ALL = "";
 
@@ -24,7 +24,20 @@ function loadSaved(): string[] {
 }
 
 /** `fixedPlace` is used on a community page, where the community is already chosen. */
-export default function ExploreDirectory({ items, fixedPlace }: { items: DirectoryItem[]; fixedPlace?: string }) {
+export default function ExploreDirectory({
+  items,
+  fixedPlace,
+  centers = {},
+}: {
+  items: DirectoryItem[];
+  fixedPlace?: string;
+  /** Rough centre of each community, for "near me". Empty hides the button. */
+  centers?: Record<string, { lat: number; lng: number }>;
+}) {
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoMsg, setGeoMsg] = useState("");
+  const [now, setNow] = useState(() => Date.now());
   const [saved, setSaved] = useState<string[]>([]);
   const [onlySaved, setOnlySaved] = useState(false);
   const [f, setF] = useState({ place: ALL, type: ALL, q: "" });
@@ -47,6 +60,11 @@ export default function ExploreDirectory({ items, fixedPlace }: { items: Directo
       live = false;
     };
   }, [fixedPlace]);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
 
   // Keep the address bar in step with the filters, without adding history entries.
   useEffect(() => {
@@ -71,20 +89,49 @@ export default function ExploreDirectory({ items, fixedPlace }: { items: Directo
       /* private mode: the heart still works until the page closes */
     }
   };
+  const canNear = Object.keys(centers).length > 0;
+  const toggleNear = () => {
+    if (here) {
+      setHere(null);
+      setGeoMsg("");
+      return;
+    }
+    if (!navigator.geolocation) return setGeoMsg("This browser can't share your location.");
+    setGeoMsg("Finding you…");
+    // The position stays in this browser: it is only used here to sort the list.
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setHere({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setGeoMsg("");
+      },
+      () => setGeoMsg("Location is off. Allow it in your browser to sort by distance."),
+      { maximumAge: 600_000, timeout: 10_000 },
+    );
+  };
+  const milesTo = (i: DirectoryItem) => {
+    const c = centers[i.community];
+    return here && c ? milesBetween(here, c) : null;
+  };
   const savedCount = items.filter((i) => saved.includes(i.slug)).length;
 
   const needle = q.trim().toLowerCase();
-  const shown = items.filter(
+  const openCount = items.filter((i) => isOpenNow(i.schedule, new Date(now))).length;
+  const filtered = items.filter(
     (i) =>
       (!place || i.community.toLowerCase() === place.toLowerCase()) &&
       (!type || i.category.toLowerCase() === type.toLowerCase()) &&
       (!needle || i.searchText.includes(needle)) &&
-      (!onlySaved || saved.includes(i.slug)),
+      (!onlySaved || saved.includes(i.slug)) &&
+      (!onlyOpen || isOpenNow(i.schedule, new Date(now))),
   );
-  const filtering = Boolean((place && !fixedPlace) || type || needle || onlySaved);
+  const shown = here
+    ? [...filtered].sort((a, b) => (milesTo(a) ?? Infinity) - (milesTo(b) ?? Infinity))
+    : filtered;
+  const filtering = Boolean((place && !fixedPlace) || type || needle || onlySaved || onlyOpen);
   const clear = () => {
     setF({ place: fixedPlace ?? ALL, type: ALL, q: "" });
     setOnlySaved(false);
+    setOnlyOpen(false);
   };
 
   if (items.length === 0) {
@@ -145,7 +192,25 @@ export default function ExploreDirectory({ items, fixedPlace }: { items: Directo
             })}
           </div>
         </fieldset>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={onlyOpen}
+            onClick={() => setOnlyOpen((v) => !v)}
+            className={`rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition ${onlyOpen ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
+          >
+            Open now <span className={onlyOpen ? "opacity-80" : "text-muted"}>{openCount}</span>
+          </button>
+          {canNear && (
+            <button
+              type="button"
+              aria-pressed={Boolean(here)}
+              onClick={toggleNear}
+              className={`rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition ${here ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
+            >
+              Near me
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={onlySaved}
@@ -155,6 +220,9 @@ export default function ExploreDirectory({ items, fixedPlace }: { items: Directo
             ♥ Saved on this device <span className={onlySaved ? "opacity-80" : "text-muted"}>{savedCount}</span>
           </button>
         </div>
+        <p className="mt-2 text-xs text-muted" role="status">
+          {geoMsg || (here ? "Sorted by distance to each community's centre. Your location never leaves this browser." : "“Open now” counts businesses that have shared their hours.")}
+        </p>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm" aria-live="polite">
@@ -196,6 +264,12 @@ export default function ExploreDirectory({ items, fixedPlace }: { items: Directo
                   {b.category} · {b.community}
                   {b.altLabel && <> · English + {b.altLabel}</>}
                 </p>
+                {b.schedule && (
+                  <p className="mt-1 text-xs text-muted">
+                    {isOpenNow(b.schedule, new Date(now)) ? <strong className="text-ink">Open now</strong> : "Closed now"} · {describeSchedule(b.schedule)}
+                  </p>
+                )}
+                {milesTo(b) !== null && <p className="mt-1 text-xs text-muted">About {Math.max(1, Math.round(milesTo(b)!))} mi away</p>}
               </div>
             </Link>
             <button

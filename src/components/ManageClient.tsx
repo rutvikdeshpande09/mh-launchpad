@@ -4,6 +4,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Camera, ExternalLink, Loader2, LogOut, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import OwnerInsights from "@/components/OwnerInsights";
+import type { Stats } from "@/lib/extras-types";
 import Cropper, { type Area } from "react-easy-crop";
 import type { Business, Inquiry } from "@/lib/schemas";
 import { postJson, type AudioClip } from "@/lib/client";
@@ -83,6 +85,9 @@ export default function ManageClient({ initial }: { initial: Business }) {
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [draftToken, setDraftToken] = useState("");
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [reviewedAt, setReviewedAt] = useState<string | null>(null);
+  const [reviewDue, setReviewDue] = useState(false);
   const [colors, setColors] = useState({ primary: initial.content.theme.primary, accent: initial.content.theme.accent });
 
   // logo, business card and AI colour helper
@@ -134,9 +139,12 @@ export default function ManageClient({ initial }: { initial: Business }) {
           setAuth(null);
           setMessage({ kind: "err", text: "That account doesn't own this business. Sign in with the owner's email." });
         } else if (res.ok) {
-          const data = (await res.json()) as { inquiries: Inquiry[]; draftToken?: string };
+          const data = (await res.json()) as { inquiries: Inquiry[]; draftToken?: string; stats?: Stats; lastReviewedAt?: string | null; reviewDue?: boolean };
           setInquiries(data.inquiries);
           setDraftToken(data.draftToken ?? "");
+          setStats(data.stats ?? null);
+          setReviewedAt(data.lastReviewedAt ?? null);
+          setReviewDue(Boolean(data.reviewDue));
         }
       })
       .catch(() => {});
@@ -724,6 +732,34 @@ export default function ManageClient({ initial }: { initial: Business }) {
           </label>
         )}
       </section>
+
+      {/* yearly check: are hours and prices still right? */}
+      {reviewedAt && reviewDue && (
+        <section role="status" className="mt-8 rounded-2xl border-2 border-ink bg-amber-50 p-5">
+          <h2 className="text-lg font-bold">Are your hours and prices still right?</h2>
+          <p className="mt-1 text-sm">Your page was last checked {new Date(reviewedAt).toLocaleDateString()}. Customers trust pages that are up to date.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={async () => {
+                try {
+                  await postJson("/api/manage", { slug: business.slug, action: "confirm-reviewed" }, headers());
+                  setReviewedAt(new Date().toISOString());
+                  setReviewDue(false);
+                } catch {
+                  setMessage({ kind: "err", text: "Could not save. Please try again." });
+                }
+              }}
+            >
+              Yes, it&apos;s all correct
+            </button>
+            <Link href={`/edit/${business.slug}`} className="btn btn-ghost">Update my page</Link>
+          </div>
+        </section>
+      )}
+
+      {stats && <OwnerInsights stats={stats} />}
 
       {/* private inbox */}
       <section className="card mt-8 p-6">

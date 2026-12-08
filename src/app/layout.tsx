@@ -42,6 +42,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             MH Launchpad is an independent project by Mountain House High School students.
           </p>
           <p className="mt-2">
+            <Link href="/leaderboard" className="underline opacity-70 hover:opacity-100">Leaderboard</Link>
+            {" · "}
+            <Link href="/start-a-chapter" className="underline opacity-70 hover:opacity-100">Start a chapter</Link>
+            {" · "}
+            <Link href="/advisor" className="underline opacity-70 hover:opacity-100">Advisor sign-in</Link>
+            {" · "}
             <Link href="/organizer" className="underline opacity-70 hover:opacity-100">Organizer sign-in</Link>
           </p>
         </footer>

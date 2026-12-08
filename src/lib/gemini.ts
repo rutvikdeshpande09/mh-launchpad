@@ -1,5 +1,6 @@
 import { GoogleGenAI, type Part } from "@google/genai";
 import { z } from "zod";
+import { DAILY_CAP_MESSAGE, withinDailyCap } from "./extras";
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
 
@@ -35,6 +36,8 @@ export async function generateJson<S extends z.ZodType>(opts: {
   temperature?: number;
 }): Promise<z.infer<S>> {
   const ai = getClient();
+  // One shared free quota: stop politely once today's cap is used (AI_DAILY_CAP, default 300 calls).
+  if (!(await withinDailyCap("gemini"))) throw new AiConfigError(DAILY_CAP_MESSAGE);
   const jsonSchema = z.toJSONSchema(opts.schema) as Record<string, unknown>;
   delete jsonSchema.$schema;
 

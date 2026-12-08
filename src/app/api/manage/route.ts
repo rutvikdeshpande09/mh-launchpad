@@ -1,5 +1,6 @@
 import type { Part } from "@google/genai";
 import { z } from "zod";
+import { getStats } from "@/lib/extras";
 import { AiConfigError, SAFETY_RULES, generateJson } from "@/lib/gemini";
 import { canMock } from "@/lib/mock";
 import { authorizeOwner } from "@/lib/owner";
@@ -7,7 +8,7 @@ import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { signDraftToken } from "@/lib/preview";
 import { ensureReadable, isHex } from "@/lib/color";
 import { isSafeLocation, normalizeBrand, type Brand } from "@/lib/schemas";
-import { getBusiness, listInquiries, parseImageDataUrl, setAvatar, updateContent, uploadImage, usingSupabase } from "@/lib/store";
+import { getBusiness, listInquiries, markReviewed, parseImageDataUrl, setAvatar, updateContent, uploadImage, usingSupabase } from "@/lib/store";
 
 export const maxDuration = 60;
 
@@ -16,7 +17,15 @@ export async function GET(req: Request) {
   const slug = new URL(req.url).searchParams.get("slug") ?? "";
   const session = await authorizeOwner(req, slug);
   if (!session) return Response.json({ error: "Please sign in as the owner of this business." }, { status: 401 });
-  return Response.json({ inquiries: await listInquiries(slug), draftToken: signDraftToken(slug) });
+  const business = await getBusiness(slug);
+  return Response.json({
+    inquiries: await listInquiries(slug),
+    draftToken: signDraftToken(slug),
+    stats: await getStats(slug),
+    lastReviewedAt: business?.lastReviewedAt ?? null,
+    // Nudge owners to re-check hours and prices after about 11 months.
+    reviewDue: Boolean(business?.published && business.lastReviewedAt && Date.now() - new Date(business.lastReviewedAt).getTime() > 330 * 864e5),
+  });
 }
 
 const Body = z.discriminatedUnion("action", [
@@ -24,6 +33,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ slug: z.string().min(1).max(80), action: z.literal("theme"), primary: z.string(), accent: z.string() }),
   z.object({ slug: z.string().min(1).max(80), action: z.literal("logo"), dataUrl: z.string() }),
   z.object({ slug: z.string().min(1).max(80), action: z.literal("remove-logo") }),
+  z.object({ slug: z.string().min(1).max(80), action: z.literal("confirm-reviewed") }),
   z.object({ slug: z.string().min(1).max(80), action: z.literal("card-upload"), dataUrl: z.string() }),
   z.object({
     slug: z.string().min(1).max(80),
@@ -92,6 +102,11 @@ export async function POST(req: Request) {
     const theme = { ...business.content.theme, primary: ensureReadable(body.primary), accent: ensureReadable(body.accent) };
     await updateContent(body.slug, { ...business.content, theme });
     return Response.json({ theme });
+  }
+
+  if (body.action === "confirm-reviewed") {
+    await markReviewed(body.slug);
+    return Response.json({ lastReviewedAt: new Date().toISOString() });
   }
 
   if (body.action === "avatar") {

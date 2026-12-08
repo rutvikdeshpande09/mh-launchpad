@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PILOT } from "@/lib/pilot";
 import ExploreDirectory from "@/components/ExploreDirectory";
 import { toDirectoryItem } from "@/lib/communities";
+import { geocodeCommunities } from "@/lib/geocode";
 import { listAllBusinesses, listBusinesses } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,8 @@ const STEPS = [
 
 export default async function Home() {
   const businesses = await listBusinesses();
+  const items = businesses.map(toDirectoryItem);
+  const centers = await geocodeCommunities(items.map((i) => i.community));
   const all = (await listAllBusinesses()).filter((b) => !b.isDemo);
   const builtReal = all.length; // includes private drafts
   const liveReal = all.filter((b) => b.published).length; // owner-approved, including ones kept off the homepage
@@ -93,7 +96,7 @@ export default async function Home() {
       <section id="explore" className="mx-auto max-w-6xl px-4 py-20">
         <h2 className="text-3xl font-extrabold sm:text-4xl">Local businesses on MH Launchpad</h2>
         <p className="mt-2 text-muted">Real home-based businesses, each launched by a student ambassador and approved by its owner. Filter by community or kind of business to find who is near you.</p>
-        <ExploreDirectory items={businesses.map(toDirectoryItem)} />
+        <ExploreDirectory items={items} centers={centers} />
       </section>
 
       <section className="mx-auto max-w-3xl px-4 pb-24">

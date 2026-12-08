@@ -8,6 +8,7 @@ import AudioRecorder from "@/components/AudioRecorder";
 import { QUESTIONS } from "@/lib/content";
 import { LANGUAGES } from "@/lib/languages";
 import type { InterviewRequest } from "@/lib/schemas";
+import CommunityInput from "@/components/CommunityInput";
 import { postJson, resizeImage, useAmbassador, type AudioClip } from "@/lib/client";
 
 interface AnswerState {
@@ -35,6 +36,7 @@ function Interview() {
   const [ownerEmail, setOwnerEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [customRequest, setCustomRequest] = useState("");
+  const [community, setCommunity] = useState("");
   const [answers, setAnswers] = useState<AnswerState[]>(QUESTIONS.map(() => ({ text: "", audio: null })));
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -115,6 +117,7 @@ function Interview() {
         consent: true,
         photos,
         ...(customRequest.trim() ? { customRequest: customRequest.trim() } : {}),
+        ...(community.trim() ? { community: community.trim() } : {}),
         answers: answers.map((a) => ({
           ...(a.text.trim() ? { text: a.text.trim() } : {}),
           ...(a.audio ? { audio: { data: a.audio.data, mimeType: a.audio.mimeType } } : {}),
@@ -215,6 +218,7 @@ function Interview() {
             <span className="mt-1 block text-xs font-normal text-muted">Used only for owner login. It is never shown on the public site.</span>
           </label>
         )}
+        <CommunityInput value={community} onChange={setCommunity} hint="Pick the town this business serves (a city or neighborhood, never a street address). It decides which community page the business appears on." />
         <label className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm">
           <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>

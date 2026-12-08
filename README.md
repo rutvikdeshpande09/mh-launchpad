@@ -150,3 +150,17 @@ src/components/     SiteView, BusinessCard3D, Tilt, AudioRecorder, ManageClient
 src/lib/            schemas (zod), gemini helper, store (Supabase/in-memory), auth, seed data
 supabase/schema.sql database schema + RLS + storage bucket
 ```
+
+## Expansion features (Dec 2026)
+
+Run `supabase/expansion.sql` once in the Supabase SQL Editor to switch on: owner stats, visitor reports, advisor sign-off, the opt-in leaderboard, yearly review reminders and the daily AI cap. Until it is run, each feature stays quiet and the rest of the app works as before.
+
+- **Communities:** `/c` and `/c/<town>`, built from each site's community (chosen from a list) or service area. `/start-a-chapter` explains how another town can run its own.
+- **Explore filters:** community, kind of business, search in both languages, Open now (for businesses that set exact hours), Near me (the visitor's location stays in their browser), and saved businesses.
+- **Share kit:** `/share/<site>` has a QR code, a printable flyer and a copy-paste message.
+- **Owner portal:** 30-day page views and messages, plus a yearly "are your hours still right?" check.
+- **Advisor sign-off:** `/advisor`. Add advisors with `insert into public.advisors (email) values ('teacher@example.com');`. Organizers can confirm hours too.
+- **Leaderboard:** `/leaderboard`. Students are listed only if they turn it on, and only confirmed hours count.
+- **Reports:** every site has a "Report this page" form. Organizers review them on `/organizer` and can hide a site.
+- **Daily AI cap:** `AI_DAILY_CAP` (default 300 Gemini calls a day).
+- **Review reminder emails (optional):** set `RESEND_API_KEY`, `REMINDER_FROM` and `CRON_SECRET`. A monthly Vercel cron (`vercel.json`) emails owners whose site has not been reviewed for a year.

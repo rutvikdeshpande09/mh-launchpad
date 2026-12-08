@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import QRCode from "qrcode";
 import CopyText from "@/components/CopyText";
 import PrintButton from "@/components/PrintButton";
+import { recordEvent } from "@/lib/extras";
 import { getBusiness } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +17,8 @@ export default async function SharePage({ params }: { params: Promise<{ slug: st
   const b = await getBusiness(slug);
   // Only live sites can be shared: drafts and hidden sites stay private.
   if (!b || !b.published) notFound();
+
+  after(() => recordEvent(slug, "share_kit"));
 
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -52,7 +56,7 @@ export default async function SharePage({ params }: { params: Promise<{ slug: st
           <PrintButton />
           <div>
             <h2 className="mb-2 text-lg font-bold">Message to send</h2>
-            <CopyText text={message} />
+            <CopyText text={message} slug={b.slug} />
           </div>
         </div>
       </div>

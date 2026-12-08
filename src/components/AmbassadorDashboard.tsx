@@ -23,6 +23,7 @@ export default function AmbassadorDashboard({ session }: { session: AmbassadorSe
   const [languages, setLanguages] = useState<string[]>([]);
   const [bio, setBio] = useState("");
   const [accepting, setAccepting] = useState(true);
+  const [showOnLeaderboard, setShowOnLeaderboard] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -39,6 +40,7 @@ export default function AmbassadorDashboard({ session }: { session: AmbassadorSe
     setLanguages(data.profile.languages.length ? data.profile.languages : ["en"]);
     setBio(data.profile.bio);
     setAccepting(data.profile.languages.length ? data.profile.accepting : true);
+    setShowOnLeaderboard(Boolean(data.profile.showOnLeaderboard));
     setLoaded(true);
   }, [headers]);
 
@@ -54,6 +56,7 @@ export default function AmbassadorDashboard({ session }: { session: AmbassadorSe
         setLanguages(data.profile.languages.length ? data.profile.languages : ["en"]);
         setBio(data.profile.bio);
         setAccepting(data.profile.languages.length ? data.profile.accepting : true);
+        setShowOnLeaderboard(Boolean(data.profile.showOnLeaderboard));
         setLoaded(true);
       })
       .catch(() => {});
@@ -66,7 +69,7 @@ export default function AmbassadorDashboard({ session }: { session: AmbassadorSe
     setBusy(true);
     setNote(null);
     try {
-      await postJson("/api/ambassador", { action: "profile", languages, bio, accepting }, headers());
+      await postJson("/api/ambassador", { action: "profile", languages, bio, accepting, showOnLeaderboard }, headers());
       setNote({ kind: "ok", text: accepting ? "Saved. Businesses can now find and choose you." : "Saved. You're hidden from businesses for now." });
       await load();
     } catch (e) {
@@ -199,6 +202,13 @@ export default function AmbassadorDashboard({ session }: { session: AmbassadorSe
         <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
           <input type="checkbox" checked={accepting} onChange={(e) => setAccepting(e.target.checked)} />
           I&apos;m accepting interview requests
+        </label>
+        <label className="mt-4 flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={showOnLeaderboard} onChange={(e) => setShowOnLeaderboard(e.target.checked)} />
+          <span>
+            <strong>Show me on the public leaderboard</strong> with my first name, last initial and advisor-confirmed hours.
+            This is off unless you turn it on, and you can turn it off any time.
+          </span>
         </label>
         <button type="button" className="btn btn-primary mt-4" disabled={busy || languages.length === 0} onClick={saveProfile}>
           {busy && <Loader2 className="animate-spin" size={16} />} Save profile

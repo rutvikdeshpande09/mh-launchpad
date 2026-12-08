@@ -65,6 +65,7 @@ const toBusiness = (r: Row): Business => ({
   listed: r.listed !== false, // column may not exist before the migration: treat as listed
   sortOrder: typeof r.sort_order === "number" ? (r.sort_order as number) : null,
   createdAt: r.created_at as string,
+  lastReviewedAt: (r.last_reviewed_at as string) ?? (r.created_at as string),
 });
 
 let seeded = false;
@@ -291,6 +292,7 @@ const toAmb = (r: Row): AmbassadorRecord => ({
   languages: (r.languages as string[]) ?? [],
   bio: (r.bio as string) ?? "",
   accepting: Boolean(r.accepting),
+  showOnLeaderboard: Boolean(r.show_on_leaderboard),
   passcodeHash: (r.passcode_hash as string) ?? null,
 });
 
@@ -299,7 +301,7 @@ export async function saveAmbassador(a: { id: string; name: string; email: strin
   if (!usingSupabase) {
     const prev = mem.ambassadors.get(a.id);
     mem.ambassadors.set(a.id, {
-      languages: [], bio: "", accepting: false, ...prev,
+      languages: [], bio: "", accepting: false, showOnLeaderboard: false, ...prev,
       id: a.id, name: a.name, email: a.email, demo: a.demo, passcodeHash: a.passcodeHash,
     });
     return;
@@ -323,14 +325,27 @@ export async function getAmbassador(id: string): Promise<AmbassadorRecord | null
   return data ? toAmb(data) : null;
 }
 
-export async function updateAmbassadorProfile(id: string, p: { languages: string[]; bio: string; accepting: boolean }): Promise<boolean> {
+export async function updateAmbassadorProfile(
+  id: string,
+  p: { languages: string[]; bio: string; accepting: boolean; showOnLeaderboard?: boolean },
+): Promise<boolean> {
   if (!usingSupabase) {
     const a = mem.ambassadors.get(id);
     if (!a) return false;
-    Object.assign(a, p);
+    const { showOnLeaderboard, ...rest } = p;
+    Object.assign(a, rest);
+    if (showOnLeaderboard !== undefined) a.showOnLeaderboard = showOnLeaderboard;
     return true;
   }
-  const { error } = await admin().from("ambassadors").update({ languages: p.languages, bio: p.bio, accepting: p.accepting }).eq("id", id);
+  const base = { languages: p.languages, bio: p.bio, accepting: p.accepting };
+  let { error } = await admin()
+    .from("ambassadors")
+    .update(p.showOnLeaderboard === undefined ? base : { ...base, show_on_leaderboard: p.showOnLeaderboard })
+    .eq("id", id);
+  if (error && /show_on_leaderboard/i.test(error.message)) {
+    // expansion.sql not run yet: still save the rest of the profile.
+    ({ error } = await admin().from("ambassadors").update(base).eq("id", id));
+  }
   if (error) console.warn("updateAmbassadorProfile failed:", error.message);
   return !error;
 }
@@ -467,7 +482,133 @@ export async function getCertificate(id: string): Promise<Certificate | null> {
     hours: Number(data.hours),
     status: data.status,
     issuedAt: data.issued_at,
+    ...(data.confirmed_at ? { confirmedAt: data.confirmed_at as string, confirmedHours: Number(data.confirmed_hours ?? data.hours) } : {}),
   };
+}
+
+// ---------- advisor sign-off ----------
+/** Is this email an advisor (advisors table)? Organizers may also confirm hours. */
+export async function isAdvisorEmail(email: string): Promise<boolean> {
+  if (!usingSupabase) return false;
+  const { data, error } = await admin().from("advisors").select("email").eq("email", email.toLowerCase()).maybeSingle();
+  return !error && Boolean(data);
+}
+
+/** Certificates waiting for (or already given) an advisor's confirmation, newest first. */
+export async function listCertificates(status: "pending" | "confirmed"): Promise<Certificate[]> {
+  const want = status === "confirmed";
+  if (!usingSupabase) {
+    return [...mem.certs.values()].filter((c) => (c.status === "confirmed") === want).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+  }
+  const q = admin().from("service_certificates").select("*").order("issued_at", { ascending: false }).limit(200);
+  const { data } = await (want ? q.eq("status", "confirmed") : q.neq("status", "confirmed"));
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    studentName: d.student_name,
+    businessName: d.business_name,
+    businessSlug: d.business_slug,
+    hours: Number(d.hours),
+    status: d.status,
+    issuedAt: d.issued_at,
+    ...(d.confirmed_at ? { confirmedAt: d.confirmed_at as string, confirmedHours: Number(d.confirmed_hours ?? d.hours) } : {}),
+  }));
+}
+
+/** Advisor confirms (and may correct) the hours. Returns false when it could not be saved. */
+export async function confirmCertificate(id: string, by: string, hours: number): Promise<boolean> {
+  if (!usingSupabase) {
+    const c = mem.certs.get(id);
+    if (!c) return false;
+    c.status = "confirmed";
+    c.confirmedAt = new Date().toISOString();
+    c.confirmedHours = hours;
+    return true;
+  }
+  const { error } = await admin()
+    .from("service_certificates")
+    .update({ status: "confirmed", confirmed_at: new Date().toISOString(), confirmed_by: by, confirmed_hours: hours })
+    .eq("id", id);
+  if (error) console.warn("confirmCertificate failed:", error.message);
+  return !error;
+}
+
+// ---------- leaderboard ----------
+export interface LeaderRow {
+  name: string; // "First L."
+  hours: number; // advisor-confirmed hours only
+  sites: number;
+}
+
+/** Only students who opted in, only real (non-demo) accounts, and only advisor-confirmed hours. */
+export async function listLeaderboard(): Promise<LeaderRow[]> {
+  const totals = new Map<string, LeaderRow>();
+  if (!usingSupabase) {
+    for (const [certId, ambId] of mem.certAmb) {
+      const a = mem.ambassadors.get(ambId);
+      const c = mem.certs.get(certId);
+      if (!a || !c || a.demo || !a.showOnLeaderboard || c.status !== "confirmed") continue;
+      const row = totals.get(a.id) ?? { name: a.name, hours: 0, sites: 0 };
+      row.hours += c.confirmedHours ?? c.hours;
+      row.sites += 1;
+      totals.set(a.id, row);
+    }
+  } else {
+    const { data: ambs, error } = await admin().from("ambassadors").select("id,name").eq("show_on_leaderboard", true).eq("is_demo", false).limit(500);
+    if (error || !ambs?.length) return [];
+    const { data: certs } = await admin()
+      .from("service_certificates")
+      .select("ambassador_id,hours,confirmed_hours")
+      .eq("status", "confirmed")
+      .in("ambassador_id", ambs.map((a) => a.id))
+      .limit(5000);
+    const names = new Map(ambs.map((a) => [a.id as string, a.name as string]));
+    for (const c of certs ?? []) {
+      const id = c.ambassador_id as string;
+      const row = totals.get(id) ?? { name: names.get(id) ?? "Student", hours: 0, sites: 0 };
+      row.hours += Number(c.confirmed_hours ?? c.hours);
+      row.sites += 1;
+      totals.set(id, row);
+    }
+  }
+  return [...totals.values()].sort((a, b) => b.hours - a.hours || b.sites - a.sites || a.name.localeCompare(b.name)).slice(0, 50);
+}
+
+// ---------- owner review reminders ----------
+/** The owner says hours and prices are still right. */
+export async function markReviewed(slug: string): Promise<void> {
+  if (!usingSupabase) {
+    const b = mem.businesses.get(slug);
+    if (b) b.lastReviewedAt = new Date().toISOString();
+    return;
+  }
+  await admin().from("businesses").update({ last_reviewed_at: new Date().toISOString() }).eq("slug", slug);
+}
+
+/** Live, real sites nobody has reviewed for a year and that have not been reminded in the last 60 days. */
+export async function listDueForReminder(): Promise<{ slug: string; name: string; email: string }[]> {
+  if (!usingSupabase) return [];
+  const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
+  const { data, error } = await admin()
+    .from("businesses")
+    .select("id,slug,content,reminder_sent_at")
+    .eq("published", true)
+    .eq("is_demo", false)
+    .lt("last_reviewed_at", yearAgo)
+    .limit(100);
+  if (error || !data) return []; // expansion.sql not run yet
+  const cutoff = Date.now() - 60 * 864e5;
+  const due = data.filter((r) => !r.reminder_sent_at || new Date(r.reminder_sent_at as string).getTime() < cutoff);
+  if (!due.length) return [];
+  const { data: owners } = await admin().from("business_owners").select("business_id,email").in("business_id", due.map((d) => d.id));
+  const emailOf = new Map((owners ?? []).map((o) => [o.business_id as string, o.email as string]));
+  return due
+    .filter((d) => emailOf.has(d.id as string))
+    .map((d) => ({ slug: d.slug as string, name: (d.content as SiteContent).businessName, email: emailOf.get(d.id as string)! }));
+}
+
+export async function markReminderSent(slug: string): Promise<void> {
+  if (!usingSupabase) return;
+  await admin().from("businesses").update({ reminder_sent_at: new Date().toISOString() }).eq("slug", slug);
 }
 
 // ---------- image uploads ----------

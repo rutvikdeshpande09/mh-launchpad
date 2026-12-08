@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { listReports, resolveReport } from "@/lib/extras";
 import { authorizeOrganizer, signedInEmail } from "@/lib/owner";
 import { signDraftToken } from "@/lib/preview";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
@@ -35,7 +36,8 @@ const item = (b: Business) => ({
 export async function GET(req: Request) {
   const denied = await gate(req);
   if (denied) return denied;
-  return Response.json({ sites: (await listAllBusinesses()).map(item) });
+  const [sites, reports] = await Promise.all([listAllBusinesses(), listReports("open")]);
+  return Response.json({ sites: sites.map(item), reports });
 }
 
 const Body = z.discriminatedUnion("action", [
@@ -43,6 +45,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("publish"), slug: z.string().min(1).max(80), published: z.boolean() }),
   z.object({ action: z.literal("listing"), slug: z.string().min(1).max(80), listed: z.boolean() }),
   z.object({ action: z.literal("delete"), slug: z.string().min(1).max(80) }),
+  z.object({ action: z.literal("report"), id: z.string().min(1).max(64), status: z.enum(["resolved", "dismissed"]) }),
 ]);
 
 export async function POST(req: Request) {
@@ -62,6 +65,11 @@ export async function POST(req: Request) {
     // Any published site not mentioned keeps its place after the listed ones.
     const ok = await setSortOrders(slugs);
     return ok ? Response.json({ ok: true }) : bad("Couldn't save the order. The database update for ordering may not have been run yet.", 500);
+  }
+
+  if (body.action === "report") {
+    const ok = await resolveReport(body.id, body.status, (await signedInEmail(req)) ?? "organizer");
+    return ok ? Response.json({ ok: true }) : bad("Couldn't update the report.", 500);
   }
 
   const business = await getBusiness(body.slug);

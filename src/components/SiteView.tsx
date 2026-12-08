@@ -8,7 +8,9 @@ import type { BiText, Business } from "@/lib/schemas";
 import { RTL_LANGUAGES } from "@/lib/languages";
 import { EN, getStrings } from "@/lib/ui-strings";
 import { postJson } from "@/lib/client";
+import { describeSchedule, isOpenNow } from "@/lib/communities";
 import BusinessCard3D, { buildCardData } from "./BusinessCard3D";
+import ReportForm from "./ReportForm";
 import Tilt from "./Tilt";
 
 type Lang = "en" | "alt";
@@ -186,6 +188,12 @@ export default function SiteView({ business, preview = false }: { business: Busi
           <span className="card flex items-center gap-2 px-4 py-2">
             <MapPin size={16} style={{ color: primary }} /> {s.area}: {c.serviceArea}
           </span>
+          {c.schedule && (
+            <span className="card flex items-center gap-2 px-4 py-2">
+              <Clock size={16} style={{ color: primary }} />
+              <strong suppressHydrationWarning>{isOpenNow(c.schedule) ? "Open now" : "Closed now"}</strong> · {describeSchedule(c.schedule)}
+            </span>
+          )}
         </div>
       </section>
 
@@ -231,6 +239,7 @@ export default function SiteView({ business, preview = false }: { business: Busi
             with a QR code, flyer and ready-to-send message.
           </p>
         )}
+        {!preview && <ReportForm slug={business.slug} />}
       </footer>
     </div>
   );

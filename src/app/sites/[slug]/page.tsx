@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import PreviewBanner from "@/components/PreviewBanner";
 import SiteView from "@/components/SiteView";
+import { recordEvent } from "@/lib/extras";
 import { verifyDraftToken } from "@/lib/preview";
 import { getBusiness } from "@/lib/store";
 
@@ -35,5 +37,6 @@ export default async function SitePage({ params, searchParams }: Props) {
       </>
     );
   }
+  after(() => recordEvent(slug, "view")); // anonymous page-view count for the owner
   return <SiteView business={business} />;
 }

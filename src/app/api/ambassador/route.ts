@@ -22,6 +22,7 @@ const Body = z.discriminatedUnion("action", [
     languages: z.array(z.enum(langCodes)).min(1).max(LANGUAGES.length),
     bio: z.string().trim().max(160),
     accepting: z.boolean(),
+    showOnLeaderboard: z.boolean().optional(),
   }),
   z.object({ action: z.literal("respond"), requestId: z.string().min(1).max(64), decision: z.enum(["accept", "decline"]) }),
 ]);
@@ -34,8 +35,8 @@ export async function GET(req: Request) {
   const requests = await listRequestsForAmbassador(claims.id);
   return Response.json({
     profile: profile
-      ? { id: profile.id, name: profile.name, languages: profile.languages, bio: profile.bio, accepting: profile.accepting, demo: profile.demo }
-      : { id: claims.id, name: claims.name, languages: [], bio: "", accepting: false, demo: claims.demo },
+      ? { id: profile.id, name: profile.name, languages: profile.languages, bio: profile.bio, accepting: profile.accepting, demo: profile.demo, showOnLeaderboard: profile.showOnLeaderboard }
+      : { id: claims.id, name: claims.name, languages: [], bio: "", accepting: false, demo: claims.demo, showOnLeaderboard: false },
     // The owner's login email is never shown to the ambassador; only what the owner chose to share.
     requests: requests.map(publicRequest),
   });
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
   if (!claims) return bad("Please sign in as a Tech Ambassador.", 401);
 
   if (body.action === "profile") {
-    const ok = await updateAmbassadorProfile(claims.id, { languages: body.languages, bio: body.bio, accepting: body.accepting });
+    const ok = await updateAmbassadorProfile(claims.id, { languages: body.languages, bio: body.bio, accepting: body.accepting, showOnLeaderboard: body.showOnLeaderboard });
     if (!ok) return bad("Couldn't save your profile. If this keeps happening, the database update may not have been run.", 500);
     return Response.json({ ok: true });
   }

@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, Loader2, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import CommunityInput from "@/components/CommunityInput";
+import ScheduleEditor from "@/components/ScheduleEditor";
 import { postJson } from "@/lib/client";
 import type { AltLang, BiText, SiteContent } from "@/lib/schemas";
 import { useOwnerSession } from "@/lib/useOwnerSession";
@@ -126,7 +128,7 @@ export default function EditorClient({ slug }: { slug: string }) {
     setBusy(true);
     setError("");
     try {
-      const res = await postJson<{ content: SiteContent }>("/api/site", { slug, content }, headers);
+      const res = await postJson<{ content: SiteContent }>("/api/site", { slug, content, community: content.community ?? "", schedule: content.schedule?.days.length ? content.schedule : null }, headers);
       setContent(res.content);
       setSaved(true);
     } catch (e) {
@@ -177,7 +179,9 @@ export default function EditorClient({ slug }: { slug: string }) {
             <input className="field mt-1" value={content.cardTagline} maxLength={70} onChange={(e) => set("cardTagline", e.target.value)} />
           </label>
         </div>
+        <CommunityInput value={content.community ?? ""} onChange={(v) => setContent((c) => (c ? { ...c, community: v } : c))} />
         <BiField label="Hours" value={content.hours} onChange={(v) => set("hours", v)} bilingual={bilingual} altLabel={altLang.label} max={120} />
+        <ScheduleEditor value={content.schedule} onChange={(v) => setContent((c) => (c ? { ...c, schedule: v } : c))} />
         <BiField label="Notice for customers (leave empty for none)" value={content.announcement} onChange={(v) => set("announcement", v)} bilingual={bilingual} altLabel={altLang.label} max={200} />
       </section>
 

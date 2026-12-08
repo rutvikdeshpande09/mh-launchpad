@@ -41,7 +41,9 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
           )}
           , a local home-based business in Mountain House.
         </p>
-        <p className="mt-6 text-2xl font-bold">{cert.hours} service hours claimed</p>
+        <p className="mt-6 text-2xl font-bold">
+          {cert.status === "confirmed" ? `${cert.confirmedHours ?? cert.hours} service hours confirmed` : `${cert.hours} service hours claimed`}
+        </p>
         <p className="text-sm text-muted">Issued {date}</p>
 
         <div className="mt-8 flex flex-col items-center gap-2">
@@ -50,13 +52,22 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
           <p className="font-mono text-xs text-muted">Record ID: {cert.id}</p>
         </div>
 
-        <div className="mx-auto mt-8 max-w-lg rounded-xl bg-amber-50 p-4 text-left text-sm text-amber-900">
+        {cert.status === "confirmed" ? (
+          <div className="mx-auto mt-8 max-w-lg rounded-xl bg-green-50 p-4 text-left text-sm text-green-900">
+            <p className="font-semibold">Status: confirmed by an advisor{cert.confirmedAt ? ` on ${new Date(cert.confirmedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : ""}</p>
+            <p className="mt-1">
+              A supervising advisor reviewed this record and confirmed the hours above. This is an independent student project record, not an official document of any school or organization.
+            </p>
+          </div>
+        ) : (
+          <div className="mx-auto mt-8 max-w-lg rounded-xl bg-amber-50 p-4 text-left text-sm text-amber-900">
           <p className="font-semibold">Status: pending advisor confirmation</p>
           <p className="mt-1">
             Scanning the QR code confirms this record exists in MH Launchpad. The hours are an estimate and are not final until a
             supervising advisor confirms them. This is an independent student project record, not an official document of any school or organization.
           </p>
         </div>
+        )}
       </div>
       <div className="mt-6 flex justify-center gap-3">
         <PrintButton />

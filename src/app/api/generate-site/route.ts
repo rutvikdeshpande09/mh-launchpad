@@ -6,7 +6,7 @@ import { QUESTIONS } from "@/lib/content";
 import { LANGUAGES, getLanguage } from "@/lib/languages";
 import { canMock, mockSite } from "@/lib/mock";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
-import { SiteContentSchema, normalizeContent } from "@/lib/schemas";
+import { SiteContentSchema, normalizeCommunity, normalizeContent } from "@/lib/schemas";
 import { signDraftToken } from "@/lib/preview";
 import { createBusiness, createCertificate, getRequest, parseImageDataUrl, updateRequest, usingSupabase } from "@/lib/store";
 
@@ -23,6 +23,7 @@ const Body = z.object({
   altLanguage: z.enum(langCodes), // second language shown on the site
   ownerEmail: z.string().email().max(120).optional(), // not needed when answering an owner's request
   requestId: z.string().min(1).max(64).optional(),
+  community: z.string().trim().max(60).optional(), // chosen from the list of communities
   customRequest: z.string().trim().max(500).optional(), // free-text styling/emphasis wishes for the site
   consent: z.literal(true),
   answers: z.array(Answer).length(5),
@@ -110,7 +111,7 @@ ${SAFETY_RULES}`,
       content = generated;
     }
 
-    content = normalizeContent(content);
+    content = normalizeContent({ ...content, community: normalizeCommunity(b.community) });
     const business = await createBusiness({
       content,
       altLang: { code: alt.code, label: alt.label },

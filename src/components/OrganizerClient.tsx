@@ -23,6 +23,16 @@ interface Site {
   draftToken: string;
 }
 
+interface Report {
+  id: string;
+  slug: string;
+  businessName: string;
+  reason: string;
+  details: string;
+  contact: string;
+  createdAt: string;
+}
+
 function Thumb({ s }: { s: Site }) {
   return (
     <span className="grid size-11 shrink-0 place-items-center rounded-lg text-xl" style={{ background: `linear-gradient(135deg, ${s.primary}, ${s.accent})` }} aria-hidden>
@@ -34,6 +44,7 @@ function Thumb({ s }: { s: Site }) {
 export default function OrganizerClient() {
   const { auth, ready, headers, supabase, signOut } = useOwnerSession();
   const [sites, setSites] = useState<Site[] | null>(null);
+  const [reports, setReports] = useState<Report[]>([]);
   const [order, setOrder] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [email, setEmail] = useState("");
@@ -49,7 +60,7 @@ export default function OrganizerClient() {
 
   const load = useCallback(async () => {
     const res = await fetch("/api/organizer", { headers: headers() });
-    const data = (await res.json().catch(() => ({}))) as { sites?: Site[]; error?: string };
+    const data = (await res.json().catch(() => ({}))) as { sites?: Site[]; reports?: Report[]; error?: string };
     if (res.status === 403 || res.status === 401) {
       setDenied(data.error ?? "Not allowed.");
       return;
@@ -60,6 +71,7 @@ export default function OrganizerClient() {
     }
     setDenied("");
     setSites(data.sites);
+    setReports(data.reports ?? []);
     setOrder(data.sites.filter((s) => s.published && s.listed).map((s) => s.slug));
     setDirty(false);
   }, [headers]);
@@ -70,11 +82,12 @@ export default function OrganizerClient() {
     fetch("/api/organizer", { headers: { authorization: `Bearer ${token}` } })
       .then(async (res) => {
         if (cancelled) return;
-        const data = (await res.json().catch(() => ({}))) as { sites?: Site[]; error?: string };
+        const data = (await res.json().catch(() => ({}))) as { sites?: Site[]; reports?: Report[]; error?: string };
         if (res.status === 403 || res.status === 401) setDenied(data.error ?? "Not allowed.");
         else if (res.ok && data.sites) {
           setDenied("");
           setSites(data.sites);
+          setReports(data.reports ?? []);
           setOrder(data.sites.filter((s) => s.published && s.listed).map((s) => s.slug));
           setDirty(false);
         } else setMessage({ kind: "err", text: data.error ?? "Could not load the sites." });
@@ -196,6 +209,39 @@ export default function OrganizerClient() {
 
       {sites && (
         <>
+          <section className="card mt-8 p-6" aria-labelledby="reports-h">
+            <h2 id="reports-h" className="text-lg font-bold">Reports from visitors ({reports.length})</h2>
+            {reports.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">No open reports.</p>
+            ) : (
+              <ul className="mt-4 divide-y divide-line">
+                {reports.map((r) => (
+                  <li key={r.id} className="py-4">
+                    <p className="font-semibold">
+                      <Link href={`/sites/${r.slug}`} className="underline">{r.businessName}</Link> <span className="font-normal text-muted">· {r.reason}</span>
+                    </p>
+                    {r.details && <p className="mt-1 whitespace-pre-wrap text-sm">{r.details}</p>}
+                    <p className="mt-1 text-xs text-muted">
+                      {new Date(r.createdAt).toLocaleString()}
+                      {r.contact && <> · Reporter: {r.contact}</>}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" className="btn btn-ghost !py-1.5 text-sm" disabled={busy} onClick={() => act(() => postJson("/api/organizer", { action: "report", id: r.id, status: "resolved" }, headers()), "Report marked resolved.")}>
+                        Mark resolved
+                      </button>
+                      <button type="button" className="btn btn-ghost !py-1.5 text-sm" disabled={busy} onClick={() => act(() => postJson("/api/organizer", { action: "report", id: r.id, status: "dismissed" }, headers()), "Report dismissed.")}>
+                        Dismiss
+                      </button>
+                      <button type="button" className="btn btn-ghost !py-1.5 text-sm" disabled={busy} onClick={() => act(() => postJson("/api/organizer", { action: "publish", slug: r.slug, published: false }, headers()), "Site hidden from the public.")}>
+                        Hide the site
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section className="card mt-8 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
