@@ -29,6 +29,8 @@ export interface DirectoryItem {
   name: string;
   tagline: string;
   category: string;
+  /** Group of similar categories (set by AI in kinds.ts); falls back to the category. */
+  kind?: string;
   community: string;
   emoji: string;
   primary: string;

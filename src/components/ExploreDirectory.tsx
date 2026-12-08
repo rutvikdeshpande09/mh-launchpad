@@ -78,7 +78,7 @@ export default function ExploreDirectory({
   }, [place, type, q, ready, fixedPlace]);
 
   const places = useMemo(() => countBy(items.map((i) => i.community)), [items]);
-  const types = useMemo(() => countBy(items.map((i) => i.category)), [items]);
+  const types = useMemo(() => countBy(items.map((i) => i.kind ?? i.category)), [items]);
 
   const toggleSaved = (slug: string) => {
     const next = saved.includes(slug) ? saved.filter((x) => x !== slug) : [...saved, slug];
@@ -119,7 +119,7 @@ export default function ExploreDirectory({
   const filtered = items.filter(
     (i) =>
       (!place || i.community.toLowerCase() === place.toLowerCase()) &&
-      (!type || i.category.toLowerCase() === type.toLowerCase()) &&
+      (!type || (i.kind ?? i.category).toLowerCase() === type.toLowerCase()) &&
       (!needle || i.searchText.includes(needle)) &&
       (!onlySaved || saved.includes(i.slug)) &&
       (!onlyOpen || isOpenNow(i.schedule, new Date(now))),

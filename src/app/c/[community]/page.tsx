@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ExploreDirectory from "@/components/ExploreDirectory";
 import { communityOfContent, communitySlug, toDirectoryItem } from "@/lib/communities";
 import { geocodeCommunities } from "@/lib/geocode";
+import { withKinds } from "@/lib/kinds";
 import { listBusinesses } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function CommunityPage({ params }: Props) {
       <Link href="/c" className="text-sm font-semibold text-brand underline">All communities</Link>
       <h1 className="mt-2 text-4xl font-extrabold">Local businesses in {name}</h1>
       <p className="mt-2 max-w-2xl text-muted">Home-based businesses launched by student ambassadors and approved by their owners.</p>
-      <ExploreDirectory items={mine.map(toDirectoryItem)} fixedPlace={name} centers={centers} />
+      <ExploreDirectory items={await withKinds(mine.map(toDirectoryItem))} fixedPlace={name} centers={centers} />
     </div>
   );
 }

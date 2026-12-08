@@ -4,6 +4,7 @@ import { PILOT } from "@/lib/pilot";
 import ExploreDirectory from "@/components/ExploreDirectory";
 import { toDirectoryItem } from "@/lib/communities";
 import { geocodeCommunities } from "@/lib/geocode";
+import { withKinds } from "@/lib/kinds";
 import { listAllBusinesses, listBusinesses } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ const STEPS = [
 
 export default async function Home() {
   const businesses = await listBusinesses();
-  const items = businesses.map(toDirectoryItem);
+  const items = await withKinds(businesses.map(toDirectoryItem));
   const centers = await geocodeCommunities(items.map((i) => i.community));
   const all = (await listAllBusinesses()).filter((b) => !b.isDemo);
   const builtReal = all.length; // includes private drafts
