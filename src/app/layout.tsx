@@ -28,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <div className="flex items-center gap-1 text-sm font-medium sm:gap-3">
               <Link href="/#explore" className="rounded-lg px-3 py-1.5 hover:bg-ink hover:text-background">Explore</Link>
+              <Link href="/c" className="rounded-lg px-3 py-1.5 hover:bg-ink hover:text-background">Communities</Link>
               <Link href="/creations" className="rounded-lg px-3 py-1.5 hover:bg-ink hover:text-background">My creations</Link>
               <Link href="/owner" className="rounded-lg px-3 py-1.5 hover:bg-ink hover:text-background">For businesses</Link>
               <Link href="/ambassador" className="rounded-lg px-3 py-1.5 hover:bg-ink hover:text-background">Ambassadors</Link>

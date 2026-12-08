@@ -8,6 +8,11 @@ export function communityOf(serviceArea: string | undefined): string {
   return first || "Other";
 }
 
+/** URL-safe key for a community page: "Mountain House" -> "mountain-house". */
+export function communitySlug(name: string): string {
+  return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "other";
+}
+
 export function categoryOf(category: string | undefined): string {
   const c = (category ?? "").trim().replace(/\s+/g, " ");
   return c || "Other";
@@ -30,7 +35,8 @@ export interface DirectoryItem {
 
 export function toDirectoryItem(b: Business): DirectoryItem {
   const c = b.content;
-  const services = c.services.map((s) => s.name.en).join(" ");
+  // Search both languages, so a customer can type in either one.
+  const services = c.services.map((s) => `${s.name.en} ${s.name.alt} ${s.description.en}`).join(" ");
   return {
     slug: b.slug,
     name: c.businessName,
@@ -42,7 +48,7 @@ export function toDirectoryItem(b: Business): DirectoryItem {
     accent: c.theme.accent,
     isDemo: b.isDemo,
     altLabel: b.altLang.code !== "en" ? b.altLang.label : null,
-    searchText: `${c.businessName} ${c.tagline.en} ${c.category} ${services} ${c.serviceArea}`.toLowerCase(),
+    searchText: `${c.businessName} ${c.tagline.en} ${c.tagline.alt} ${c.category} ${services} ${c.serviceArea}`.toLowerCase(),
   };
 }
 

@@ -223,6 +223,14 @@ export default function SiteView({ business, preview = false }: { business: Busi
           MH Launchpad
         </Link>
         . The owner&apos;s contact details stay private.
+        {!preview && (
+          <p className="mt-3">
+            <Link href={`/share/${business.slug}`} className="font-semibold underline">
+              Share this business
+            </Link>{" "}
+            with a QR code, flyer and ready-to-send message.
+          </p>
+        )}
       </footer>
     </div>
   );

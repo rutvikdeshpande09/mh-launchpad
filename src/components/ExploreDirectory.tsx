@@ -12,7 +12,21 @@ function readParams() {
   return { place: p.get("place") ?? ALL, type: p.get("type") ?? ALL, q: p.get("q") ?? "" };
 }
 
-export default function ExploreDirectory({ items }: { items: DirectoryItem[] }) {
+const SAVED_KEY = "mh-launchpad-saved";
+
+function loadSaved(): string[] {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(SAVED_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** `fixedPlace` is used on a community page, where the community is already chosen. */
+export default function ExploreDirectory({ items, fixedPlace }: { items: DirectoryItem[]; fixedPlace?: string }) {
+  const [saved, setSaved] = useState<string[]>([]);
+  const [onlySaved, setOnlySaved] = useState(false);
   const [f, setF] = useState({ place: ALL, type: ALL, q: "" });
   const { place, type, q } = f;
   const setPlace = (v: string) => setF((o) => ({ ...o, place: v }));
@@ -25,37 +39,53 @@ export default function ExploreDirectory({ items }: { items: DirectoryItem[] }) 
     let live = true;
     queueMicrotask(() => {
       if (!live) return;
-      setF(readParams());
+      setF(fixedPlace ? { ...readParams(), place: fixedPlace } : readParams());
+      setSaved(loadSaved());
       setReady(true);
     });
     return () => {
       live = false;
     };
-  }, []);
+  }, [fixedPlace]);
 
   // Keep the address bar in step with the filters, without adding history entries.
   useEffect(() => {
     if (!ready) return;
     const p = new URLSearchParams();
-    if (place) p.set("place", place);
+    if (place && !fixedPlace) p.set("place", place);
     if (type) p.set("type", type);
     if (q.trim()) p.set("q", q.trim());
     const qs = p.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
-  }, [place, type, q, ready]);
+  }, [place, type, q, ready, fixedPlace]);
 
   const places = useMemo(() => countBy(items.map((i) => i.community)), [items]);
   const types = useMemo(() => countBy(items.map((i) => i.category)), [items]);
+
+  const toggleSaved = (slug: string) => {
+    const next = saved.includes(slug) ? saved.filter((x) => x !== slug) : [...saved, slug];
+    setSaved(next);
+    try {
+      window.localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+    } catch {
+      /* private mode: the heart still works until the page closes */
+    }
+  };
+  const savedCount = items.filter((i) => saved.includes(i.slug)).length;
 
   const needle = q.trim().toLowerCase();
   const shown = items.filter(
     (i) =>
       (!place || i.community.toLowerCase() === place.toLowerCase()) &&
       (!type || i.category.toLowerCase() === type.toLowerCase()) &&
-      (!needle || i.searchText.includes(needle)),
+      (!needle || i.searchText.includes(needle)) &&
+      (!onlySaved || saved.includes(i.slug)),
   );
-  const filtering = Boolean(place || type || needle);
-  const clear = () => setF({ place: ALL, type: ALL, q: "" });
+  const filtering = Boolean((place && !fixedPlace) || type || needle || onlySaved);
+  const clear = () => {
+    setF({ place: fixedPlace ?? ALL, type: ALL, q: "" });
+    setOnlySaved(false);
+  };
 
   if (items.length === 0) {
     return (
@@ -94,7 +124,7 @@ export default function ExploreDirectory({ items }: { items: DirectoryItem[] }) 
           </div>
         </div>
 
-        <fieldset className="mt-4">
+        <fieldset className="mt-4" hidden={Boolean(fixedPlace)}>
           <legend className="text-sm font-bold">Community</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {[{ label: "All communities", value: ALL, count: items.length }, ...places.map((p) => ({ label: p.label, value: p.label, count: p.count }))].map((p) => {
@@ -115,12 +145,22 @@ export default function ExploreDirectory({ items }: { items: DirectoryItem[] }) 
             })}
           </div>
         </fieldset>
+        <div className="mt-4">
+          <button
+            type="button"
+            aria-pressed={onlySaved}
+            onClick={() => setOnlySaved((v) => !v)}
+            className={`rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition ${onlySaved ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
+          >
+            ♥ Saved on this device <span className={onlySaved ? "opacity-80" : "text-muted"}>{savedCount}</span>
+          </button>
+        </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm" aria-live="polite">
         <p className="font-semibold">
           {filtering ? `${shown.length} of ${items.length} businesses` : `${items.length} ${items.length === 1 ? "business" : "businesses"}`}
-          {place && <> in {place}</>}
+          {place && !fixedPlace && <> in {place}</>}
         </p>
         {filtering && (
           <button type="button" onClick={clear} className="font-semibold text-brand underline underline-offset-2">Clear filters</button>
@@ -130,13 +170,16 @@ export default function ExploreDirectory({ items }: { items: DirectoryItem[] }) 
       {shown.length === 0 ? (
         <div className="card mt-4 p-8 text-center">
           <p className="font-bold">No businesses match these filters</p>
-          <p className="mt-1 text-sm text-muted">Try another community or kind of business, or clear the filters to see everyone.</p>
+          <p className="mt-1 text-sm text-muted">
+            {onlySaved && savedCount === 0 ? "Press the heart on a business to save it here." : "Try another community or kind of business, or clear the filters to see everyone."}
+          </p>
           <button type="button" onClick={clear} className="btn btn-primary mt-4">Clear filters</button>
         </div>
       ) : (
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((b) => (
-            <Link key={b.slug} href={`/sites/${b.slug}`} className="card group overflow-hidden transition hover:-translate-y-1">
+            <div key={b.slug} className="relative">
+            <Link href={`/sites/${b.slug}`} className="card group block overflow-hidden transition hover:-translate-y-1">
               <div
                 className="grid h-32 place-items-center text-6xl"
                 style={{ background: `linear-gradient(135deg, ${b.primary}, ${b.accent})` }}
@@ -155,6 +198,16 @@ export default function ExploreDirectory({ items }: { items: DirectoryItem[] }) 
                 </p>
               </div>
             </Link>
+            <button
+              type="button"
+              onClick={() => toggleSaved(b.slug)}
+              aria-pressed={saved.includes(b.slug)}
+              aria-label={`${saved.includes(b.slug) ? "Remove" : "Save"} ${b.name}`}
+              className="absolute right-3 top-3 grid size-9 place-items-center rounded-full border-2 border-ink bg-surface text-lg leading-none hover:bg-cta"
+            >
+              {saved.includes(b.slug) ? "♥" : "♡"}
+            </button>
+            </div>
           ))}
         </div>
       )}
