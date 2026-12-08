@@ -1,16 +1,21 @@
 @import "tailwindcss";
 
+/*
+ * Design system
+ * Colour: one warm off-white, near-black ink, hairline rules, and a single muted terracotta accent
+ * that is used only for the main button and text links.
+ * Type: Newsreader (serif) for display headings, Geist for everything else.
+ */
 :root {
-  /* Cream + black, with one bright orange reserved for the buttons we want people to press. */
-  --background: #eadcc0;
-  --surface: #fffaf0;
-  --foreground: #15120e;
-  --ink: #15120e;
-  --muted: #4f473b;
-  --line: #c9b995;
-  --edge: #7a6f5a;      /* input outlines: 3:1 against cream */
-  --brand: #962f04;     /* darker orange for text/links, readable on the cream backdrop (5:1+) */
-  --cta: #ff6a13;       /* bright orange for primary buttons; black text on it is 6.5:1 */
+  --background: #f6f2ea;
+  --surface: #fffdf8;
+  --foreground: #1a1714;
+  --ink: #1a1714;
+  --muted: #5b544a;     /* 7:1 on the background */
+  --line: #ddd5c6;      /* 1px hairlines */
+  --edge: #857d6e;      /* input outlines: 3:1 against white */
+  --brand: #98391a;     /* accent as text: 6:1 on the background */
+  --cta: #a8401f;       /* accent as a button fill; white text is 6:1 */
 }
 
 @theme inline {
@@ -24,60 +29,22 @@
   --color-cta: var(--cta);
   --font-sans: var(--font-geist-sans), "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Gurmukhi", "Noto Sans Tamil", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Naskh Arabic", "Noto Sans SC", "Noto Sans KR", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-display), var(--font-geist-sans), "Noto Sans", system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, "Noto Serif", serif;
 }
 
-/* Headlines use the display face; body copy stays in Geist. */
-h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+/* Headings use the serif with tight tracking; body copy stays in Geist at a comfortable measure. */
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.025em; font-weight: 600; text-wrap: balance; }
+h1 { letter-spacing: -0.035em; line-height: 1.04; }
+p, li { text-wrap: pretty; }
+.measure { max-width: 66ch; }
+.eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  line-height: 1.6;
 }
-
-/* ---------- light cosmic backdrop ---------- */
-/* Soft aurora glows (orange, lavender, sky, rose) over warm cream. Fixed, so content scrolls over it. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(64rem 44rem at 4% -8%, rgba(255, 106, 19, 0.42), transparent 64%),
-    radial-gradient(56rem 44rem at 100% 4%, rgba(139, 120, 255, 0.38), transparent 64%),
-    radial-gradient(60rem 46rem at 94% 106%, rgba(56, 160, 240, 0.34), transparent 64%),
-    radial-gradient(50rem 40rem at -6% 100%, rgba(255, 120, 160, 0.34), transparent 64%),
-    radial-gradient(44rem 30rem at 50% 48%, rgba(255, 196, 130, 0.22), transparent 70%),
-    linear-gradient(180deg, #f1e3c6 0%, #e2cfa8 100%);
-}
-/* Star dust: sparse tiles of different sizes so the pattern never looks like a grid. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(2px 2px at 23% 37%, rgba(21, 18, 14, 0.8) 90%, transparent),
-    radial-gradient(1.6px 1.6px at 71% 62%, rgba(21, 18, 14, 0.7) 90%, transparent),
-    radial-gradient(2.6px 2.6px at 48% 14%, rgba(255, 106, 19, 0.95) 90%, transparent),
-    radial-gradient(1.8px 1.8px at 86% 81%, rgba(21, 18, 14, 0.65) 90%, transparent),
-    radial-gradient(2.2px 2.2px at 12% 76%, rgba(120, 100, 255, 0.85) 90%, transparent);
-  background-size: 190px 190px, 300px 300px, 420px 420px, 250px 250px, 360px 360px;
-  background-position: 0 0, 90px 40px, 160px 120px, 30px 200px, 220px 70px;
-  animation: twinkle 7s ease-in-out infinite;
-}
-@keyframes twinkle {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
-}
-@keyframes orbit-spin {
-  to { transform: rotate(360deg); }
-}
-.orbit { transform-origin: 50% 50%; animation: orbit-spin 140s linear infinite; }
-.orbit-rev { transform-origin: 50% 50%; animation: orbit-spin 200s linear infinite reverse; }
 
 /* ---------- reusable bits ---------- */
 .btn {
@@ -85,36 +52,34 @@ body::after {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
-  border: 2px solid var(--ink);
-  padding: 0.6rem 1.2rem;
-  font-weight: 700;
+  border-radius: 0.5rem;
+  border: 1px solid var(--ink);
+  padding: 0.6rem 1.15rem;
+  font-weight: 600;
   line-height: 1.25;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
   cursor: pointer;
 }
-.btn:hover:not(:disabled) { transform: translate(-1px, -1px); }
-.btn:active:not(:disabled) { transform: translate(2px, 2px); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
-.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-/* The button we want people to press: bright orange, black text, hard black shadow. */
-.btn-primary { background: var(--cta); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
-.btn-primary:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--ink); }
-.btn-primary:active:not(:disabled) { box-shadow: 1px 1px 0 var(--ink); }
-/* Everything else stays quiet: cream and black. */
-.btn-ghost { background: var(--surface); color: var(--ink); }
-.btn-ghost:hover:not(:disabled) { background: var(--ink); color: var(--background); }
-.card { background: rgba(255, 251, 243, 0.97); border: 1.5px solid var(--ink); border-radius: 1rem; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* The one filled button: the accent colour, white text. */
+.btn-primary { background: var(--cta); border-color: var(--cta); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #8c3418; border-color: #8c3418; }
+/* Everything else is outlined and quiet. */
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--edge); }
+.btn-ghost:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--background); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; }
 .field {
   width: 100%;
-  border: 1.5px solid var(--edge);
+  border: 1px solid var(--edge);
   background: #fff;
   color: var(--ink);
-  border-radius: 0.6rem;
+  border-radius: 0.4rem;
   padding: 0.65rem 0.85rem;
   outline: none;
 }
-.field:focus { border-color: var(--ink); box-shadow: 0 0 0 3px var(--cta); }
+.field:focus { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.link { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- 3D scene helpers ---------- */
 .scene { perspective: 1100px; }
@@ -128,13 +93,11 @@ body::after {
 .floaty { animation: floaty 7s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .floaty, .orbit, .orbit-rev { animation: none; }
-  body::after { animation: none; }
+  .floaty { animation: none; }
   * { scroll-behavior: auto !important; }
 }
 
 @media print {
-  body::before, body::after { display: none; }
   header, footer, .no-print { display: none !important; }
   body { background: #fff; }
 }

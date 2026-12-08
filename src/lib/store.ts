@@ -311,6 +311,18 @@ export async function saveAmbassador(a: { id: string; name: string; email: strin
   });
 }
 
+export async function setAmbassadorPasscode(id: string, passcodeHash: string): Promise<boolean> {
+  if (!usingSupabase) {
+    const a = mem.ambassadors.get(id);
+    if (!a) return false;
+    a.passcodeHash = passcodeHash;
+    return true;
+  }
+  const { error } = await admin().from("ambassadors").update({ passcode_hash: passcodeHash }).eq("id", id);
+  if (error) console.warn("setAmbassadorPasscode failed:", error.message);
+  return !error;
+}
+
 export async function getAmbassadorByEmail(email: string): Promise<AmbassadorRecord | null> {
   const e = email.trim().toLowerCase();
   if (!usingSupabase) return [...mem.ambassadors.values()].find((a) => !a.demo && a.email === e) ?? null;

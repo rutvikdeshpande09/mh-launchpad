@@ -40,7 +40,7 @@ export default function ScheduleEditor({ value, onChange }: { value: Schedule | 
             type="button"
             aria-pressed={value.days.includes(d)}
             onClick={() => toggle(d)}
-            className={`rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold ${value.days.includes(d) ? "bg-ink text-background" : "bg-surface"}`}
+            className={`rounded-full border border-ink px-3 py-1 text-sm font-semibold ${value.days.includes(d) ? "bg-ink text-background" : "bg-surface"}`}
           >
             {name}
           </button>

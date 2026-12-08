@@ -43,7 +43,7 @@ export default async function AboutPage() {
       <section className="relative isolate overflow-hidden px-4 pb-16 pt-16 text-center sm:pt-24">
         <div aria-hidden className="pointer-events-none absolute -left-24 top-10 -z-10 size-72 rounded-full bg-cta/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -right-20 bottom-0 -z-10 size-72 rounded-full bg-[#7c5cff]/20 blur-3xl" />
-        <Image src="/logo-icon.png" alt="" width={84} height={84} priority className="mx-auto size-20 rounded-2xl border-2 border-ink shadow-[4px_4px_0_var(--ink)]" />
+        <Image src="/logo-icon.png" alt="" width={84} height={84} priority className="mx-auto size-20 rounded-lg border border-ink" />
         <p className="mt-6 text-sm font-bold uppercase tracking-widest text-brand">About us</p>
         <h1 className="mx-auto mt-3 max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">
           Students helping neighbors get a <span className="text-brand">front door online.</span>
@@ -74,7 +74,7 @@ export default async function AboutPage() {
 
       {/* numbers */}
       <section aria-label="Our numbers" className="mx-auto max-w-5xl px-4 py-6">
-        <dl className="grid grid-cols-2 gap-4 rounded-2xl border-[1.5px] border-ink bg-ink p-6 text-background sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-4 rounded-lg border-[1.5px] border-ink bg-ink p-6 text-background sm:grid-cols-4">
           {stats.map(([n, label]) => (
             <div key={label} className="text-center">
               <dd className="text-4xl font-black tabular-nums text-cta">{n}</dd>
@@ -91,8 +91,8 @@ export default async function AboutPage() {
         <h2 className="mt-2 text-3xl font-extrabold">Three steps, one conversation.</h2>
         <ol className="mt-8 grid gap-5 md:grid-cols-3">
           {STEPS.map((s) => (
-            <li key={s.n} className="card relative p-6 pt-9 shadow-[4px_4px_0_var(--ink)]">
-              <span className="absolute -top-5 left-5 grid size-10 place-items-center rounded-full border-2 border-ink bg-cta text-lg font-black">{s.n}</span>
+            <li key={s.n} className="card relative p-6 pt-9">
+              <span className="absolute -top-5 left-5 grid size-10 place-items-center rounded-full border border-ink bg-cta text-lg font-black">{s.n}</span>
               <h3 className="text-lg font-bold">{s.title}</h3>
               <p className="mt-2 text-muted">{s.text}</p>
             </li>
@@ -108,7 +108,7 @@ export default async function AboutPage() {
           <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">What people told us.</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {QUOTES.map((q, i) => (
-              <figure key={i} className="flex flex-col rounded-2xl border-2 border-background/80 bg-background p-7 text-ink shadow-[6px_6px_0_var(--cta)]">
+              <figure key={i} className="flex flex-col rounded-lg border border-background/80 bg-background p-7 text-ink">
                 <span aria-hidden className="font-serif text-7xl font-black leading-none text-brand">“</span>
                 <blockquote className="-mt-3 flex-1 text-lg leading-relaxed">{q.text}</blockquote>
                 <figcaption className="mt-5 border-t-2 border-line pt-3 text-sm font-semibold text-muted">{q.who}</figcaption>
@@ -125,7 +125,7 @@ export default async function AboutPage() {
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
           {PROMISES.map(([t, d]) => (
             <li key={t} className="card flex gap-4 p-5">
-              <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-cta font-black">✓</span>
+              <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-ink bg-cta font-black">✓</span>
               <div>
                 <h3 className="font-bold">{t}</h3>
                 <p className="mt-1 text-muted">{d}</p>
@@ -137,7 +137,7 @@ export default async function AboutPage() {
 
       {/* team */}
       <section className="mx-auto max-w-3xl px-4 pb-16">
-        <div className="card p-8 text-center shadow-[4px_4px_0_var(--ink)]">
+        <div className="card p-8 text-center">
           <h2 className="text-2xl font-extrabold">Built by Rutvik Deshpande and Ritvik Upadhyay</h2>
           <p className="mt-3 text-muted">
             Two students at Mountain House High School (MHHS). We used Next.js, Google Gemini, Supabase and Vercel, and every site is written from what the owner told us.

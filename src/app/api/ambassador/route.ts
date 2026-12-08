@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { checkPasscode, signToken, verifyToken } from "@/lib/auth";
+import { checkPasscode, hashPasscode, isSchoolEmail, signToken, verifyToken } from "@/lib/auth";
+import { signedInEmail } from "@/lib/owner";
 import { LANGUAGES } from "@/lib/languages";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { publicRequest } from "@/lib/schemas";
@@ -8,6 +9,7 @@ import {
   getAmbassadorByEmail,
   getRequest,
   listRequestsForAmbassador,
+  setAmbassadorPasscode,
   updateAmbassadorProfile,
   updateRequest,
 } from "@/lib/store";
@@ -17,6 +19,7 @@ const langCodes = LANGUAGES.map((l) => l.code) as [string, ...string[]];
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("signin"), email: z.string().max(120), passcode: z.string().min(1).max(64) }),
+  z.object({ action: z.literal("reset"), passcode: z.string().min(6).max(64) }),
   z.object({
     action: z.literal("profile"),
     languages: z.array(z.enum(langCodes)).min(1).max(LANGUAGES.length),
@@ -55,6 +58,18 @@ export async function POST(req: Request) {
     }
     const amb = await getAmbassadorByEmail(email);
     if (!amb || !checkPasscode(body.passcode, amb.passcodeHash)) return bad("That email and passcode don't match an ambassador account.", 401);
+    const claims = { id: amb.id, name: amb.name, email, demo: false, exp: Date.now() + 1000 * 60 * 60 * 24 * 14 };
+    return Response.json({ token: signToken(claims), ambassador: { id: amb.id, name: amb.name, demo: false } });
+  }
+
+  // ---- set a new passcode after clicking the emailed link (the link proves they own the school email) ----
+  if (body.action === "reset") {
+    if (!rateLimit(`reset:${clientIp(req)}`, 10, 10 * 60_000)) return bad("Too many attempts. Please wait a few minutes.", 429);
+    const email = (await signedInEmail(req))?.toLowerCase();
+    if (!email || !isSchoolEmail(email)) return bad("This reset link has expired. Please ask for a new one.", 401);
+    const amb = await getAmbassadorByEmail(email);
+    if (!amb) return bad("There is no ambassador account for that school email. Please sign up instead.", 404);
+    if (!(await setAmbassadorPasscode(amb.id, hashPasscode(body.passcode)))) return bad("Couldn't save the new passcode. Please try again.", 500);
     const claims = { id: amb.id, name: amb.name, email, demo: false, exp: Date.now() + 1000 * 60 * 60 * 24 * 14 };
     return Response.json({ token: signToken(claims), ambassador: { id: amb.id, name: amb.name, demo: false } });
   }
