@@ -24,7 +24,11 @@
   --color-cta: var(--cta);
   --font-sans: var(--font-geist-sans), "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Gurmukhi", "Noto Sans Tamil", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Naskh Arabic", "Noto Sans SC", "Noto Sans KR", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display), var(--font-geist-sans), "Noto Sans", system-ui, sans-serif;
 }
+
+/* Headlines use the display face; body copy stays in Geist. */
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 
 body {
   background: var(--background);

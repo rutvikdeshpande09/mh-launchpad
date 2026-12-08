@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { PILOT } from "@/lib/pilot";
+import ExploreDirectory from "@/components/ExploreDirectory";
+import { toDirectoryItem } from "@/lib/communities";
 import { listAllBusinesses, listBusinesses } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +64,7 @@ export default async function Home() {
         {STEPS.map((s, i) => (
           <div key={s.title} className="card p-6">
             <p className="text-3xl">{s.icon}</p>
-            <p className="mt-3 text-xs font-bold uppercase tracking-widest text-brand">Step {i + 1}</p>
+            <p className="mt-3 text-sm font-bold text-brand">Step {i + 1}</p>
             <h2 className="mt-1 text-lg font-bold">{s.title}</h2>
             <p className="mt-2 text-sm text-muted">{s.text}</p>
           </div>
@@ -71,7 +73,7 @@ export default async function Home() {
 
       <section aria-label="Pilot results" className="mx-auto mt-10 max-w-6xl px-4">
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-2xl border-[1.5px] border-ink bg-ink px-6 py-5 text-background">
-          <p className="text-sm font-bold uppercase tracking-widest text-cta">Our pilot in Mountain House · as of {PILOT.asOf}</p>
+          <p className="text-base font-bold text-cta">Our pilot in Mountain House, as of {PILOT.asOf}</p>
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
             {[
               [PILOT.businessesCalled, "businesses called"],
@@ -89,39 +91,9 @@ export default async function Home() {
       </section>
 
       <section id="explore" className="mx-auto max-w-6xl px-4 py-20">
-        <h2 className="text-3xl font-extrabold">Local businesses on MH Launchpad</h2>
-        <p className="mt-2 text-muted">Real home-based businesses, each launched by a student ambassador and approved by its owner.</p>
-        {businesses.length === 0 && (
-          <div className="card mt-8 p-8 text-center">
-            <p className="text-4xl">🌱</p>
-            <p className="mt-2 font-bold">The first sites are on their way</p>
-            <p className="mt-1 text-sm text-muted">Owners approve their page before it appears here.</p>
-          </div>
-        )}
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {businesses.map((b) => (
-            <Link
-              key={b.slug}
-              href={`/sites/${b.slug}`}
-              className="card group overflow-hidden transition hover:-translate-y-1"
-            >
-              <div
-                className="grid h-32 place-items-center text-6xl"
-                style={{ background: `linear-gradient(135deg, ${b.content.theme.primary}, ${b.content.theme.accent})` }}
-              >
-                {b.content.theme.emoji}
-              </div>
-              <div className="p-5">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold group-hover:underline">{b.content.businessName}</h3>
-                  {b.isDemo && <span className="rounded-full bg-black/5 px-2 py-0.5 text-xs font-semibold">Demo</span>}
-                </div>
-                <p className="mt-1 text-sm text-muted">{b.content.tagline.en}</p>
-                {b.altLang.code !== "en" && <p className="mt-3 text-xs font-semibold text-ink">English + {b.altLang.label}</p>}
-              </div>
-            </Link>
-          ))}
-        </div>
+        <h2 className="text-3xl font-extrabold sm:text-4xl">Local businesses on MH Launchpad</h2>
+        <p className="mt-2 text-muted">Real home-based businesses, each launched by a student ambassador and approved by its owner. Filter by community or kind of business to find who is near you.</p>
+        <ExploreDirectory items={businesses.map(toDirectoryItem)} />
       </section>
 
       <section className="mx-auto max-w-3xl px-4 pb-24">
