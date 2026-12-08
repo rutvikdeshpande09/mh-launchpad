@@ -174,7 +174,7 @@ export default function AmbassadorPage() {
           <div className="border-t border-line pt-4 text-center">
             <p className="text-sm text-muted">Judging or just exploring?</p>
             <button type="button" className="btn btn-ghost mt-2" onClick={demoAccess} disabled={busy}>
-              {busy && <Loader2 className="animate-spin" size={16} />} Judge demo access
+              {busy ? <Loader2 className="animate-spin" size={16} /> : "🎟️"} Judge demo access
             </button>
           </div>
         </form>

@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { Camera, ExternalLink, Loader2, LogOut } from "lucide-react";
+import { Camera, ExternalLink, Loader2, LogOut, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import OwnerInsights from "@/components/OwnerInsights";
@@ -437,7 +437,7 @@ export default function ManageClient({ initial }: { initial: Business }) {
         {/* AI updater */}
         <section className="card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold">
-            Quick AI site updater
+            <Sparkles size={18} className="text-brand" /> Quick AI site updater
           </h2>
           <p className="mt-1 text-sm text-muted">Say what changed, in any language. Your live website updates right away.</p>
           <textarea
@@ -459,7 +459,7 @@ export default function ManageClient({ initial }: { initial: Business }) {
             ))}
           </div>
           <button type="button" className="btn btn-primary mt-4 w-full" disabled={busy || (!instruction.trim() && !audio)} onClick={applyUpdate}>
-            {busy && <Loader2 className="animate-spin" size={16} />} Update my website
+            {busy ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />} Update my website
           </button>
 
           <div className="mt-6 rounded-xl bg-black/[.03] p-4 text-sm">
@@ -566,7 +566,7 @@ export default function ManageClient({ initial }: { initial: Business }) {
                     disabled={busy || (m === "similar" && !brand.cardPrimary)}
                     title={m === "similar" && !brand.cardPrimary ? "Ask the AI below first" : undefined}
                     onClick={() => brandCall({ action: "card-settings", mode: m }, "✅ Card updated.")}
-                    className={`rounded-full border bg-white px-4 py-1.5 text-sm font-semibold disabled:opacity-50 ${cardMode === m ? "border-foreground" : "border-line"}`}
+                    className={`rounded-full border-2 bg-white px-4 py-1.5 text-sm font-semibold disabled:opacity-50 ${cardMode === m ? "border-foreground" : "border-line"}`}
                   >
                     {label}
                   </button>
@@ -575,7 +575,7 @@ export default function ManageClient({ initial }: { initial: Business }) {
 
               <div className="mt-4 rounded-xl bg-[#fffaf3] p-4">
                 <label className="block text-sm font-semibold" htmlFor="card-pref">
-                  Ask the AI to build a card like yours
+                  <Sparkles size={14} className="mr-1 inline" /> Ask the AI to build a card like yours
                 </label>
                 <textarea
                   id="card-pref"
@@ -629,7 +629,7 @@ export default function ManageClient({ initial }: { initial: Business }) {
                 type="button"
                 onClick={() => setColors({ primary: p.primary, accent: p.accent })}
                 aria-pressed={on}
-                className={`flex items-center gap-2 rounded-full border bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold ${on ? "border-foreground" : "border-line"}`}
+                className={`flex items-center gap-2 rounded-full border-2 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold ${on ? "border-foreground" : "border-line"}`}
               >
                 <span className="size-6 rounded-full" style={{ background: `linear-gradient(135deg, ${p.primary}, ${p.accent})` }} />
                 {p.name}
@@ -640,7 +640,7 @@ export default function ManageClient({ initial }: { initial: Business }) {
 
         <div className="mt-5 rounded-xl bg-[#fffaf3] p-4">
           <label className="block text-sm font-semibold" htmlFor="color-ai">
-            Not quite right? Tell the AI what you want
+            <Sparkles size={14} className="mr-1 inline" /> Not quite right? Tell the AI what you want
           </label>
           <div className="mt-2 flex flex-wrap gap-2">
             <input
@@ -735,7 +735,7 @@ export default function ManageClient({ initial }: { initial: Business }) {
 
       {/* yearly check: are hours and prices still right? */}
       {reviewedAt && reviewDue && (
-        <section role="status" className="mt-8 rounded-lg border border-ink bg-amber-50 p-5">
+        <section role="status" className="mt-8 rounded-2xl border-2 border-ink bg-amber-50 p-5">
           <h2 className="text-lg font-bold">Are your hours and prices still right?</h2>
           <p className="mt-1 text-sm">Your page was last checked {new Date(reviewedAt).toLocaleDateString()}. Customers trust pages that are up to date.</p>
           <div className="mt-3 flex flex-wrap gap-2">

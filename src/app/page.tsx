@@ -10,10 +10,10 @@ import { listAllBusinesses, listBusinesses } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 const STEPS = [
-  { title: "A student earns the Ambassador badge", text: "High schoolers pass a 60-second skill check, graded by AI, before they can interview anyone." },
-  { title: "They interview the owner", text: "Five questions, spoken or typed, in the owner's own language. We support 16, including Hindi, Tamil, Telugu, Bengali, Punjabi, Gujarati, Spanish and Mandarin." },
-  { title: "Gemini drafts the site", text: "The answers become a bilingual website and a digital business card. The draft stays private." },
-  { title: "The owner approves it", text: "Nothing is public until the owner says so. The student gets a certificate for their service hours." },
+  { icon: "🎓", title: "Students earn a badge", text: "High schoolers pass a 60-second AI-graded skill check to become Tech Ambassadors." },
+  { icon: "🎙️", title: "A 5-question interview", text: "Speak or type with a home-based owner in English, Hindi, Tamil, Telugu, Bengali, Punjabi, Gujarati, Spanish, Mandarin and more (16 languages)." },
+  { icon: "✨", title: "AI builds the site", text: "Gemini turns the interview into a bilingual 3D website and a shareable digital business card." },
+  { icon: "🏅", title: "Everyone gains", text: "Owners get an online home. Students get a certificate for their service hours." },
 ];
 
 export default async function Home() {
@@ -25,128 +25,103 @@ export default async function Home() {
   const liveReal = all.filter((b) => b.published).length; // owner-approved, including ones kept off the homepage
   return (
     <>
-      {/* Hero: one headline, one sentence, one button, one picture. */}
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-24 pt-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-28">
-        <div>
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl">A website for every home business in Mountain House.</h1>
-          <p className="measure mt-6 text-lg text-muted">
-            Student ambassadors interview home bakers, tutors, tailors and notaries in their own language. We turn the interview into a free website and
-            digital business card, and the owner approves it before anyone sees it.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3">
-            <Link href="#explore" className="btn btn-primary">Browse local businesses</Link>
-            <Link href="/owner" className="link text-sm font-semibold">I own a business</Link>
-            <Link href="/ambassador" className="link text-sm font-semibold">I&apos;m a student</Link>
-          </div>
-        </div>
-        <figure>
-          <div className="overflow-hidden rounded-md border border-line bg-surface">
-            <div className="flex items-center gap-1.5 border-b border-line px-3 py-2" aria-hidden>
-              <span className="size-2 rounded-full bg-line" />
-              <span className="size-2 rounded-full bg-line" />
-              <span className="size-2 rounded-full bg-line" />
-            </div>
-            <Image src="/hero-site.png" alt="A finished business website built with MH Launchpad: a tamale seller's page with the business name, tagline and menu." width={1440} height={900} priority className="h-auto w-full" />
-          </div>
-          <figcaption className="mt-3 text-sm text-muted">A demo site. Each owner&apos;s site has their own name, colours, photos and menu.</figcaption>
-        </figure>
-      </section>
-
-      {/* How it works: a numbered list, not four identical cards. */}
-      <section className="border-t border-line">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-24 lg:grid-cols-[1fr_2fr] lg:gap-16">
-          <div>
-            <p className="eyebrow">How it works</p>
-            <h2 className="mt-3 text-3xl sm:text-4xl">From a conversation to a live website</h2>
-          </div>
-          <ol className="divide-y divide-line border-y border-line">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="grid grid-cols-[3rem_1fr] gap-4 py-7">
-                <span className="font-[family-name:var(--font-display)] text-3xl text-muted tabular-nums">{i + 1}</span>
-                <div>
-                  <h3 className="text-xl">{s.title}</h3>
-                  <p className="measure mt-2 text-muted">{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+      <section className="relative isolate overflow-hidden px-4 pb-24 pt-16 text-center">
+        {/* orbit rings: decorative only */}
+        <svg aria-hidden className="pointer-events-none absolute inset-0 -z-10 h-full w-full" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+          <g className="orbit" opacity="0.9">
+            <ellipse cx="600" cy="380" rx="520" ry="250" fill="none" stroke="#15120e" strokeOpacity="0.32" strokeDasharray="3 9" transform="rotate(-14 600 380)" />
+            <circle cx="1118" cy="318" r="9" fill="#ff6a13" />
+            <circle cx="1118" cy="318" r="16" fill="#ff6a13" fillOpacity="0.18" />
+          </g>
+          <g className="orbit-rev" opacity="0.9">
+            <ellipse cx="600" cy="380" rx="400" ry="190" fill="none" stroke="#15120e" strokeOpacity="0.26" transform="rotate(18 600 380)" />
+            <circle cx="214" cy="470" r="7" fill="#15120e" fillOpacity="0.7" />
+            <circle cx="990" cy="288" r="5" fill="#8b78ff" />
+          </g>
+        </svg>
+        <Image
+          src="/logo.png"
+          alt="MH Launchpad logo: a graduate in a cap reaching for a star"
+          width={800}
+          height={590}
+          priority
+          className="mx-auto mb-8 w-56 rounded-2xl border-2 border-ink shadow-[4px_4px_0_var(--ink)] sm:w-64"
+        />
+        <p className="mx-auto w-fit rounded-full border-2 border-ink bg-surface px-4 py-1 text-sm font-bold text-ink">
+          A Mountain House High School project
+        </p>
+        <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">
+          Every neighbor&apos;s business deserves a <span className="text-brand">front door</span> online.
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl text-lg text-muted">
+          Home bakers, tutors, tailors and notary services rarely have a website. MH Launchpad lets Mountain House High School students
+          interview them in their own language and launch a free site and digital business card in minutes.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/owner" className="btn btn-primary">I own a business</Link>
+          <Link href="/ambassador" className="btn btn-ghost">I&apos;m a student ambassador</Link>
+          <Link href="#explore" className="btn btn-ghost">See live examples</Link>
         </div>
       </section>
 
-      {/* Pilot numbers: plain figures, no box. */}
-      <section aria-label="Pilot results" className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-4 py-20">
-          <p className="eyebrow">Our pilot in Mountain House, as of {PILOT.asOf}</p>
-          <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4">
+      <section className="mx-auto grid max-w-6xl gap-5 px-4 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((s, i) => (
+          <div key={s.title} className="card p-6">
+            <p className="text-3xl">{s.icon}</p>
+            <p className="mt-3 text-sm font-bold text-brand">Step {i + 1}</p>
+            <h2 className="mt-1 text-lg font-bold">{s.title}</h2>
+            <p className="mt-2 text-sm text-muted">{s.text}</p>
+          </div>
+        ))}
+      </section>
+
+      <section aria-label="Pilot results" className="mx-auto mt-10 max-w-6xl px-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-2xl border-[1.5px] border-ink bg-ink px-6 py-5 text-background">
+          <p className="text-base font-bold text-cta">Our pilot in Mountain House, as of {PILOT.asOf}</p>
+          <dl className="flex flex-wrap gap-x-10 gap-y-3">
             {[
               [PILOT.businessesCalled, "businesses called"],
               [PILOT.agreed, "said yes"],
               [builtReal, "sites built"],
-              [liveReal, "live, approved by the owner"],
+              [liveReal, "live, owner-approved"],
             ].map(([n, label]) => (
               <div key={label}>
-                <dd className="font-[family-name:var(--font-display)] text-6xl leading-none tracking-tight tabular-nums">{n}</dd>
-                <dt className="mt-3 text-sm text-muted">{label}</dt>
+                <dt className="text-sm opacity-80">{label}</dt>
+                <dd className="text-3xl font-black tabular-nums">{n}</dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
 
-      <section id="explore" className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-4 py-24">
-          <h2 className="text-3xl sm:text-4xl">Local businesses on MH Launchpad</h2>
-          <p className="measure mt-3 text-muted">Each one was launched by a student ambassador and approved by its owner. Filter by community or kind of business to find who is near you.</p>
-          <ExploreDirectory items={items} centers={centers} />
-        </div>
+      <section id="explore" className="mx-auto max-w-6xl px-4 py-20">
+        <h2 className="text-3xl font-extrabold sm:text-4xl">Local businesses on MH Launchpad</h2>
+        <p className="mt-2 text-muted">Real home-based businesses, each launched by a student ambassador and approved by its owner. Filter by community or kind of business to find who is near you.</p>
+        <ExploreDirectory items={items} centers={centers} />
       </section>
 
-      {/* Two audiences, side by side, in plain columns. */}
-      <section className="border-t border-line">
-        <div className="mx-auto grid max-w-6xl gap-px bg-line px-0 lg:grid-cols-2">
-          <div className="bg-background px-4 py-20 lg:pr-16">
-            <h2 className="text-3xl">If you run a business from home</h2>
-            <p className="measure mt-4 text-muted">
-              Tell us what to call it and choose the student who will interview you. You see the draft first, you can edit every word, and you can hide the
-              site at any time. It costs nothing.
-            </p>
-            <Link href="/owner" className="link mt-6 inline-block font-semibold">Get a website for your business</Link>
-          </div>
-          <div className="bg-background px-4 py-20 lg:pl-16">
-            <h2 className="text-3xl">If you are a Mountain House High School student</h2>
-            <p className="measure mt-4 text-muted">
-              Pass the skill check, set up a public profile, and local owners can ask you to interview them. Every site you launch counts toward a
-              certificate for your service hours.
-            </p>
-            <Link href="/ambassador" className="link mt-6 inline-block font-semibold">Become a Tech Ambassador</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-4 py-24">
-          <div className="max-w-3xl">
-            <h2 className="text-3xl">Judges: a 3-minute tour</h2>
-            <ol className="mt-6 list-decimal space-y-3 pl-5 text-muted marker:text-ink">
-              <li>Open a site under <a href="#explore" className="link">Explore</a>. Try the language toggle, the 3D cards and the flip-able business card.</li>
-              <li>
-                On <Link href="/ambassador" className="link">Ambassadors</Link>, choose <strong className="text-ink">Judge demo access</strong> and save a
-                public profile (languages and a short bio).
-              </li>
-              <li>
-                Open <Link href="/owner" className="link">For businesses</Link> in a private window, choose <strong className="text-ink">Demo owner access</strong>,
-                enter a business name, pick your ambassador and send the request.
-              </li>
-              <li>
-                Back as the ambassador, <strong className="text-ink">accept</strong> the request and press <strong className="text-ink">Start the interview</strong>.
-                Type short answers (or record your voice), add an optional custom request, and generate a private <em>draft</em>.
-              </li>
-              <li>
-                Press <strong className="text-ink">Approve &amp; publish</strong>, then open <Link href="/creations" className="link">My creations</Link> to{" "}
-                <strong className="text-ink">Edit</strong> the text, change colours, or tell the AI &ldquo;Sold out of X, add Y for $5.&rdquo;
-              </li>
-            </ol>
-          </div>
+      <section className="mx-auto max-w-3xl px-4 pb-24">
+        <div className="card p-8">
+          <h2 className="text-2xl font-extrabold">Judges: a 3-minute tour</h2>
+          <ol className="mt-4 list-decimal space-y-2 pl-5 text-muted">
+            <li>Open a site under <a href="#explore" className="font-semibold text-brand underline">Explore</a>. Try the language toggle, the 3D cards and the flip-able business card.</li>
+            <li>
+              On <Link href="/ambassador" className="font-semibold text-brand underline">Ambassadors</Link>, choose <strong>Judge demo access</strong> and save a
+              public profile (languages and a short bio).
+            </li>
+            <li>
+              Open <Link href="/owner" className="font-semibold text-brand underline">For businesses</Link> in a private window, choose{" "}
+              <strong>Demo owner access</strong>, enter a business name, pick your ambassador and send the request.
+            </li>
+            <li>
+              Back as the ambassador, <strong>accept</strong> the request and press <strong>Start the interview</strong>. Type short answers (or record your
+              voice), add an optional custom request, and generate a private <em>draft</em>.
+            </li>
+            <li>
+              Press <strong>Approve &amp; publish</strong>, then open <Link href="/creations" className="font-semibold text-brand underline">My creations</Link>{" "}
+              to <strong>Edit</strong> the text, change colours, or tell the AI &ldquo;Sold out of X, add Y for $5.&rdquo;
+            </li>
+          </ol>
         </div>
       </section>
     </>

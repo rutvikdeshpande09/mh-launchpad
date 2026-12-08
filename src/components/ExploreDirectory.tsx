@@ -146,7 +146,7 @@ export default function ExploreDirectory({
 
   return (
     <>
-      <div className="mt-8 rounded-lg border-[1.5px] border-ink bg-surface/95 p-4 sm:p-5">
+      <div className="mt-8 rounded-2xl border-[1.5px] border-ink bg-surface/95 p-4 sm:p-5">
         <div className="grid gap-4 md:grid-cols-[1fr_16rem]">
           <div>
             <label htmlFor="explore-search" className="text-sm font-bold">Search</label>
@@ -182,7 +182,7 @@ export default function ExploreDirectory({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPlace(p.value)}
-                  className={`rounded-full border border-ink px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  className={`rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink ${
                     on ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"
                   }`}
                 >
@@ -197,7 +197,7 @@ export default function ExploreDirectory({
             type="button"
             aria-pressed={onlyOpen}
             onClick={() => setOnlyOpen((v) => !v)}
-            className={`rounded-full border border-ink px-3.5 py-1.5 text-sm font-semibold transition ${onlyOpen ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
+            className={`rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition ${onlyOpen ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
           >
             Open now <span className={onlyOpen ? "opacity-80" : "text-muted"}>{openCount}</span>
           </button>
@@ -206,7 +206,7 @@ export default function ExploreDirectory({
               type="button"
               aria-pressed={Boolean(here)}
               onClick={toggleNear}
-              className={`rounded-full border border-ink px-3.5 py-1.5 text-sm font-semibold transition ${here ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
+              className={`rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition ${here ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
             >
               Near me
             </button>
@@ -215,7 +215,7 @@ export default function ExploreDirectory({
             type="button"
             aria-pressed={onlySaved}
             onClick={() => setOnlySaved((v) => !v)}
-            className={`rounded-full border border-ink px-3.5 py-1.5 text-sm font-semibold transition ${onlySaved ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
+            className={`rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-semibold transition ${onlySaved ? "bg-ink text-background" : "bg-surface text-ink hover:bg-cta"}`}
           >
             ♥ Saved on this device <span className={onlySaved ? "opacity-80" : "text-muted"}>{savedCount}</span>
           </button>
@@ -277,7 +277,7 @@ export default function ExploreDirectory({
               onClick={() => toggleSaved(b.slug)}
               aria-pressed={saved.includes(b.slug)}
               aria-label={`${saved.includes(b.slug) ? "Remove" : "Save"} ${b.name}`}
-              className="absolute right-3 top-3 grid size-9 place-items-center rounded-full border border-ink bg-surface text-lg leading-none hover:bg-cta"
+              className="absolute right-3 top-3 grid size-9 place-items-center rounded-full border-2 border-ink bg-surface text-lg leading-none hover:bg-cta"
             >
               {saved.includes(b.slug) ? "♥" : "♡"}
             </button>

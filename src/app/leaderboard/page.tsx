@@ -28,7 +28,7 @@ export default async function Leaderboard() {
           {rows.map((r, i) => (
             <li key={`${r.name}-${i}`} className="card flex items-center justify-between gap-4 p-4">
               <div className="flex items-center gap-4">
-                <span className="grid size-9 place-items-center rounded-full border border-ink bg-surface font-bold">{i + 1}</span>
+                <span className="grid size-9 place-items-center rounded-full border-2 border-ink bg-surface font-bold">{i + 1}</span>
                 <span className="text-lg font-bold">{r.name}</span>
               </div>
               <p className="text-right text-sm">

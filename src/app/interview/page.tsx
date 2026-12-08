@@ -281,7 +281,7 @@ function Interview() {
             </div>
           ))}
           {photos.length < 3 && (
-            <label className="grid size-24 cursor-pointer place-items-center rounded-xl border border-dashed border-line text-muted hover:border-brand">
+            <label className="grid size-24 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-line text-muted hover:border-brand">
               {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
               <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addPhotos(e.target.files)} disabled={uploading} />
             </label>
